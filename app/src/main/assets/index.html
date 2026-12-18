@@ -161,7 +161,7 @@ const KEY = "dosebox.v1";
 const N = window.DoseNative || null;            // the Android side; null in a browser
 let S = load();
 
-function blank(){ return {meds:[], appts:[], log:[], settings:{pin:null, calSync:true, reminders:true, lowDays:7}, seenIntro:false}; }
+function blank(){ return {meds:[], appts:[], log:[], settings:{pin:null, calSync:true, reminders:true, lowDays:7, libre:true}, seenIntro:false}; }
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.meds) {
     s.settings = Object.assign(blank().settings, s.settings||{}); s.log = s.log||[]; s.appts = s.appts||[]; return s; } }catch(e){}
@@ -273,6 +273,25 @@ function render(){
   ({today:renderToday, meds:renderMeds, appts:renderAppts, more:renderMore})[view]();
 }
 
+/* ---------- FreeStyle Libre shortcut ---------- */
+function libreApp(){
+  if(!N || !N.libreApps) return null;
+  let list=[]; try{ list=JSON.parse(N.libreApps()); }catch(e){}
+  // prefer your own glucose app over LibreLinkUp (the one for followers)
+  return list.find(a=>!/linkup/i.test(a.p+a.n)) || list[0] || null;
+}
+function openLibre(){
+  const a=libreApp();
+  if(a) N.openApp(a.p); else if(N) N.openStore("FreeStyle Libre"); else toast("Opens the Libre app on your phone");
+}
+function libreButton(){
+  if(!S.settings.libre) return "";
+  const a=libreApp();
+  return `<button class="card row" style="width:100%;text-align:left" onclick="openLibre()">
+    <span style="font-size:26px">🩸</span><div class="grow"><div class="h">Check glucose</div>
+    <div class="muted small">${a? "Opens "+esc(a.n) : N? "Libre app not found — tap to find it" : "Opens your Libre app"}</div></div>
+    <span class="muted" style="font-size:22px">›</span></button>`;
+}
 function renderToday(){
   const el=$("#v-today"), d=new Date(), date=todayIso(); let h="";
   if(!S.meds.length){
@@ -296,6 +315,7 @@ function renderToday(){
   for(const a of soon){ const diff=(parseIso(a.date)-parseIso(date))/86400000;
     h += `<div class="banner info">📅 <b>${esc(apptTitle(a))}</b> ${diff===0?"today":diff===1?"tomorrow":"in 2 days"}${a.time?" at "+a.time:""}${a.place?" · "+esc(a.place):""}</div>`; }
 
+  h += libreButton();
   const slots = slotsFor(d);
   if(!slots.length && !notimes.length) h += `<div class="empty"><div class="big">✅</div>Nothing due today.</div>`;
   const nowT = pad2(d.getHours())+":"+pad2(d.getMinutes());
@@ -519,6 +539,12 @@ function renderMore(){
     <div class="set"><div class="grow">Send a test reminder</div><button class="btn sm alt" onclick="N.testReminder();toast('Sent — check your notifications')">Test</button></div>`:""}
     <div class="set"><div class="grow">Low stock warning<div class="muted small">Days left before you're warned (each tablet can override)</div></div>
       <input type="number" min="1" style="width:76px" value="${S.settings.lowDays}" onchange="S.settings.lowDays=Math.max(1,Number(this.value)||7);save()"></div>
+  </div>
+
+  <div class="section-t">Glucose</div>
+  <div class="card">
+    <div class="set"><div class="grow">Libre button on Today<div class="muted small">A shortcut to your FreeStyle Libre app. Dose Box can't read your readings.</div></div>
+      <label class="switch"><input type="checkbox" ${S.settings.libre?"checked":""} onchange="S.settings.libre=this.checked;save()"><i></i></label></div>
   </div>
 
   <div class="section-t">Calendar</div>

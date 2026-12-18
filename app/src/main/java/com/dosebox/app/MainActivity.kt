@@ -150,6 +150,29 @@ class MainActivity : Activity() {
     }
 
     inner class Bridge {
+        /** Installed apps that look like FreeStyle Libre, as [{p, n}]. */
+        @JavascriptInterface fun libreApps(): String {
+            val out = org.json.JSONArray()
+            val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            for (ri in packageManager.queryIntentActivities(main, 0)) {
+                val pkg = ri.activityInfo.packageName
+                val name = ri.loadLabel(packageManager).toString()
+                if (pkg.contains("libre", true) || name.contains("libre", true))
+                    out.put(JSONObject().put("p", pkg).put("n", name))
+            }
+            return out.toString()
+        }
+        @JavascriptInterface fun openApp(pkg: String) = runOnUiThread {
+            val i = packageManager.getLaunchIntentForPackage(pkg)
+            if (i != null) startActivity(i)
+        }
+        @JavascriptInterface fun openStore(query: String) = runOnUiThread {
+            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=" + Uri.encode(query)))) }
+            catch (_: Exception) {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/search?q=" + Uri.encode(query))))
+            }
+        }
+
         @JavascriptInterface fun setSchedule(json: String) { Reminders.saveSchedule(this@MainActivity, json) }
         @JavascriptInterface fun takePending(): String = Reminders.takePending(this@MainActivity)
 
