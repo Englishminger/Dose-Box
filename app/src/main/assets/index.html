@@ -285,9 +285,9 @@ function renderToday(){
   if(N && S.settings.reminders && !N.notifyOk())
     h += `<div class="banner bad"><b>Reminders are blocked.</b> Allow notifications so Dose Box can tell you when tablets are due.
       <div style="margin-top:10px"><button class="btn sm" onclick="N.askNotify()">Allow notifications</button></div></div>`;
-  const notimes = S.meds.filter(m=>m.active!==false && !(m.doses||[]).some(x=>validTime(x.t)));
+  const notimes = S.meds.filter(m=>m.active!==false && (!(m.doses||[]).some(x=>validTime(x.t)) || (m.freq==="weekly" && !(m.days||[]).length)));
   if(notimes.length)
-    h += `<div class="banner info"><b>Set your times.</b> ${notimes.map(m=>esc(m.name)).join(", ")} ${notimes.length===1?"has":"have"} no dose times yet, so ${notimes.length===1?"it won't":"they won't"} remind you.
+    h += `<div class="banner info"><b>Set your times.</b> ${notimes.map(m=>esc(m.name)).join(", ")} ${notimes.length===1?"needs":"need"} a dose time or day set, so ${notimes.length===1?"it won't":"they won't"} remind you.
       <div style="margin-top:10px"><button class="btn sm" onclick="editMed('${notimes[0].id}')">Set times for ${esc(notimes[0].name)}</button></div></div>`;
   const low = S.meds.filter(m=>m.active!==false && ["warn","bad"].includes(stockState(m)));
   if(low.length)
@@ -604,7 +604,7 @@ window.DoseImportText = function(text){
       meds.push({ name:g(r,"name"), strength:g(r,"strength"), form:g(r,"form")||"Tablet",
         doses: doses.length? doses : [{t:"",q:1}],
         freq: ["weekly","interval"].includes(g(r,"frequency"))? g(r,"frequency") : "daily",
-        days: days.length? days : [1,2,3,4,5,6,7], every: Number(g(r,"every"))||1, start: g(r,"start")||todayIso(),
+        days: days.length? days : (g(r,"frequency")==="weekly"? [] : [1,2,3,4,5,6,7]), every: Number(g(r,"every"))||1, start: g(r,"start")||todayIso(),
         stock:num("stock"), pack:num("pack_size"), reorderDays:num("reorder_days"), notes:g(r,"notes"), active:true });
     } else if(type==="appointment"){
       appts.push({ title:g(r,"name"), type:g(r,"form")||"Other", date:g(r,"date"), time:g(r,"time"),
